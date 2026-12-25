@@ -1,0 +1,39 @@
+name: blood-mind
+version: 0.1.0
+status: cast
+purpose: Send one bounded prompt to one named local model endpoint (an OpenAI-shaped chat completion) behind the Communion chain, and return the reply bounded at the wire — the Communion writing's local-AI first fruit.
+stance: open-local
+capabilities:
+  - pkg/http (declared by the package — Clock, Fs, Net, Process, Random, Scheduler)
+  - std.sys.Fs
+  - std.sys.Stdio
+declared_vs_enforced:
+  declared: pkg/http's wide capability set (Clock, Fs, Net, Process, Random, Scheduler), reported as declared, not hidden; plus this spell's own Fs reads of the policy and prompt files
+  enforced: the Gate judgement runs before the request is built and a DENY ends the run with no wire contact; the parsed policy becomes the ClientFetchConfig, so judge and client read the same document in the same run; the prompt bound (4096 bytes) is enforced by this spell before the wire; the response limit is enforced by pkg/http at the wire; the local endpoint exception exists only as a policy file naming one host and one port with allow_http and allow_private written in the open
+prohibited:
+  - public endpoints (every policy in this chapter names a local address)
+  - https (pkg/tls is unaudited)
+  - signing
+  - transaction_submission
+  - retries
+deterministic: true
+inputs:
+  argv: the policy file path, the endpoint URL, the prompt file path (at most 4096 bytes)
+outputs:
+  stdout: a MIND receipt line (status, prompt bytes, reply bytes, FNV-1a 64 digest, endpoint) then the reply content verbatim; or the Gate DENY line verbatim; or EXCEEDED, POST_ERROR, MIND_ERROR, or POLICY_ERROR
+  exit_code: 0 on a returned reply, 1 on a denial, an exceeded limit, a transport failure, or an undecodable reply, 2 on a prompt-bound, policy, or usage error
+limits:
+  prompt_bytes: 4096, enforced before the wire
+  response_bytes: 32768, enforced at the wire by pkg/http
+  timeout_ms: 60000
+  requests_per_run: 1
+verification:
+  unit_tests: { required: true, result: "pass, 5 of 5 (request building with JSON escaping, reply decoding, the prompt bound, the Gate chain's endpoint verdicts, FNV-1a 64 vectors)" }
+  negative_tests: { required: true, result: "pass, a denying policy earns DENY with no wire contact; a 5000-byte prompt earns prompt_too_large with no wire contact" }
+  property_tests: { required: true, result: "pass, the cross-check's Python request builder agrees byte for byte, and its digest agrees on the fetched reply" }
+  independent_implementation: { required: true, result: "pass, mind.py agrees on the Mock completion (receipt line and content), the denial, and the prompt fence — tier (a) mechanics only" }
+  live_endpoint: { required: true, result: "attempted 2026-12-25, not reached — POST_ERROR in about 3 ms against 100.70.136.87:1234; the failure sits at the network layer (this VM holds no route to the tailnet address; direct dial, the tunnel proxy, and the B4t helper all fail the same way); an environment finding with no theory attached; the retest is the same command when the endpoint answers" }
+  independent_review: { required: true, result: pending }
+communion:
+  speaks_to: [COM-03, COM-06, COM-08, COM-11]
+  gates_passed: none — the COM battery stands 0/12

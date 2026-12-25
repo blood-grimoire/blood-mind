@@ -1,0 +1,9 @@
+# Mind Terratran1 policy: the court's local model endpoint, named exactly.
+# This file is the explicit, narrow private-address exception the
+# adoption record requires: one host, one port, cleartext on the tailnet.
+# The exception is written here, in the open, and reaches nothing else.
+scheme http
+host 100.70.136.87
+port 1234
+allow_http true
+allow_private true
